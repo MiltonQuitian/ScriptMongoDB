@@ -1,0 +1,179 @@
+#Consultas básicas (inserción, selección, actualización y eliminación de documentos)
+#Inserción
+{
+	"codigoinstitucion": "1234567",
+	"nombreinstitucion": "UNIVERSIDAD DE PRUEBA MiltonCamacho",
+	"codigodepartinstitucion": 5,
+	"nombredepartinstitucion": "Bogotá",
+	"codigomunicipioinstitucion": "11001",
+	"nombremunicipioinstitucion": "Bogotá",
+	"codigoorigeninstitucional": 1,
+	"nombreorigeninstitucional": "Oficial",
+	"codigocaracteracademico": 4,
+	"nombrecaracteracademico": "Universidad",
+	"codigoprograma": 5,
+	"nombreprograma": "Bogotá",
+	"codigodepartprograma": 5,
+	"nombredepartprograma": "Bogotá",
+	"codigomunicipioprograma": 5756,
+	"nombremunicipioprograma": "Bogotá",
+	"codigoestadoprograma": 2,
+	"nombreestadoprograma": "Activo",
+	"cantidadcreditos": 178,
+	"fechaacreditacion": "NA",
+	"codigoareaconocimiento": 5,
+	"nombreareaconocimiento": "Ingeniería de Software",
+	"codigometodologia": 1,
+	"nombremetodologia": "Presencial",
+	"codigonbc": 566,
+	"nombrenbc": "Ingeniería de Software",
+	"codigonivelformacion": 6,
+	"nombrenivelformacion": "Universitaria",
+	"codigonivelacademico": 1,
+	"nombrenivelacademico": "Pregrado",
+	"codigoperiodicidad": 2,
+	"nombreperiodicidad": "Semestral",
+	"cantidadperiodos": 10,
+	"numeroresolucionacreditacion": "NA",
+	"codigotipoacreditacion": 2,
+	"nombretipoacreditacion": "Registro calificado",
+	"aniosacreditados": 7,
+	"nombretituloobtenido": "Ingeniero de Software",
+	"fechacreacion": "17/11/2025"
+}
+
+#Selección
+{"nombreinstitucion": "UNIVERSIDAD DE PRUEBA MiltonCamacho"}
+
+#Actualización
+{
+  $set: {
+		"nombreinstitucion": "UNIVERSIDAD DE PRUEBA MiltonCamacho 1234" 
+  },
+}
+
+#Eliminación
+{ "nombreinstitucion": "UNIVERSIDAD DE PRUEBA MiltonCamacho 1234" }
+
+
+#Consultas con filtros y operadores. 
+ 
+#Buscar programas por municipio
+{"nombremunicipioinstitucion": "Ibagué"}
+
+#Buscar programas por metodología (Virtual o Presencial)
+{"nombremetodologia": { $in: ["Virtual", "Presencial"] } }
+
+#Programas cuyo nombre contenga “Ingeniería”
+{"nombreareaconocimiento": /ingeniería/i}
+
+#Programas con código mayor a 60
+{"codigoprograma": { $gt: 60 }}
+
+
+#Consultas de agregación para calcular estadísticas (contar, sumar, promediar, etc.).
+
+#Programas académicos por municipio
+[
+  {
+    "$group": {
+      "_id": "$nombremunicipioprograma",
+      "total": { "$sum": 1 }
+    }
+  },
+  {
+    "$sort": { "total": -1 }
+  }
+]
+
+#Frecuencia de los niveles de formación
+[
+  {
+    "$group": {
+      "_id": "$nombrenivelformacion",
+      "cantidad": { "$sum": 1 }
+    }
+  },
+  {
+    "$sort": { "cantidad": -1 }
+  }
+]
+
+#Entidades con mayor número de programas registrados
+[
+  {
+    "$group": {
+      "_id": "$nombreinstitucion",
+      "cantidad": { "$sum": 1 }
+    }
+  },
+  {
+    "$sort": { "cantidad": -1 }
+  }
+]
+
+#Promedio de períodos académicos por programa
+[
+  {
+    "$group": {
+      "_id": null,
+      "promedioPeriodos": { "$avg": "$cantidadperiodos" }
+    }
+  }
+]
+
+#Valor mínimo de créditos académicos registrados
+[
+  {
+    "$group": {
+      "_id": null,
+      "mínimoCréditos": { "$min": "$cantidadcreditos" }
+    }
+  }
+]
+
+#Oferta presencial por municipio
+[
+  {
+    "$match": {
+      "nombremetodologia": "Presencial"
+    }
+  },
+  {
+    "$group": {
+      "_id": "$nombremunicipioinstitucion",
+      "total": { "$sum": 1 },
+      "promedioCreditos": { "$avg": "$cantidadcreditos" }
+    }
+  },
+  {
+    "$sort": { "total": -1 }
+  }
+]
+
+#Valor máximo de créditos ofertados
+[
+  {
+    "$addFields": {
+      "CODIGO_NUM": {
+        "$convert": {
+          "input": "$cantidadcreditos",
+          "to": "int",
+          "onError": null,
+          "onNull": null
+        }
+      }
+    }
+  },
+  {
+    "$match": {
+      "CODIGO_NUM": { "$ne": null }
+    }
+  },
+  {
+    "$group": {
+      "_id": null,
+      "máximoCréditos": { "$max": "$cantidadcreditos" }
+    }
+  }
+]
